@@ -1,36 +1,64 @@
-# This is a basic workflow to help you get started with Actions
+name: C# CI Pipeline
 
-name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
 
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
-
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
+  # 📦 КВАДРАТИК 1: СБОРКА
   build:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
+    name: Build C# Project
+    runs-on: self-hosted
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
+    # Выводим информацию о версии .NET (для наглядности СШ)
+    - name: Show .NET SDK Info
+      run: dotnet --info
+      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '11.0.100' # Укажите вашу версию
+        skip-lts-prepass: true
 
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
-        run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+    - name: Restore dependencies
+      run: dotnet restore
+
+    - name: Build solution
+      run: dotnet build --no-restore --configuration Release
+
+    # Сохраняем результат сборки, чтобы передать его во второй квадратик
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-output
+        path: "**/bin/Release/"
+        retention-days: 1
+
+  # 🧪 КВАДРАТИК 2: ТЕСТИРОВАНИЕ
+  test:
+    name: Run C# Tests
+    # ВОТ ЭТА СТРОКА СОЗДАЕТ СВЯЗЬ: тесты запустятся только после успешной сборки
+    needs: build 
+    runs-on: self-hosted
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Скачиваем артефакты сборки из первого квадратика
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: build-output
+
+    # Запускаем тесты с максимально подробным выводом (verbosity=detailed)
+    - name: Run tests with detailed output
+      run: |
+        echo "=================================================="
+        echo "🚀 ЗАПУСК ТЕСТОВ C# С МАКСИМАЛЬНОЙ ДЕТАЛИЗАЦИЕЙ"
+        echo "=================================================="
+        dotnet test --no-build --configuration Release --logger "console;verbosity=detailed"
