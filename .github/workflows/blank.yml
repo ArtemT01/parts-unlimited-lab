@@ -7,7 +7,6 @@ on:
     branches: [ "main", "master" ]
 
 jobs:
-  
   build:
     name: Build C# Project
     runs-on: self-hosted
@@ -15,50 +14,29 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Выводим информацию о версии .NET (для наглядности СШ)
     - name: Show .NET SDK Info
+      # ГЛАВНАЯ МАГИЯ ЗДЕСЬ: явно указываем обход политики безопасности
+      shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet --info
-      
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '11.0.100' # Укажите вашу версию
-        skip-lts-prepass: true
 
     - name: Restore dependencies
+      shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet restore
 
     - name: Build solution
+      shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet build --no-restore --configuration Release
 
-    # Сохраняем результат сборки, чтобы передать его во второй квадратик
-    - name: Upload Build Artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: build-output
-        path: "**/bin/Release/"
-        retention-days: 1
-
-  # 🧪 КВАДРАТИК 2: ТЕСТИРОВАНИЕ
   test:
     name: Run C# Tests
-    # ВОТ ЭТА СТРОКА СОЗДАЕТ СВЯЗЬ: тесты запустятся только после успешной сборки
     needs: build 
     runs-on: self-hosted
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Скачиваем артефакты сборки из первого квадратика
-    - name: Download Build Artifacts
-      uses: actions/download-artifact@v4
-      with:
-        name: build-output
-
-    # Запускаем тесты с максимально подробным выводом (verbosity=detailed)
     - name: Run tests with detailed output
+      shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: |
-        echo "=================================================="
-        echo "🚀 ЗАПУСК ТЕСТОВ C# С МАКСИМАЛЬНОЙ ДЕТАЛИЗАЦИЕЙ"
-        echo "=================================================="
-        dotnet test --no-build --configuration Release --logger "console;verbosity=detailed"
+        Write-Host "🚀 ЗАПУСК ТЕСТОВ"
+        dotnet test --configuration Release --logger "console;verbosity=detailed"
