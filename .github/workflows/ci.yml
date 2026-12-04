@@ -1,30 +1,58 @@
-name: CI Pipeline for Parts Unlimited
+name: C# CI Pipeline
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
 
 jobs:
-  build-and-test:
-    runs-on: self-hosted  # Используем настроенный вами runner
-    # Если runner не был настроен, можно использовать runs-on: ubuntu-latest
-
+  # 📦 КВАДРАТИК 1: СБОРКА
+  build:
+    name: Build C# Project
+    runs-on: self-hosted
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '6.0.x' # Укажите версию, требуемую для Parts Unlimited
+    # Выводим информацию о версии .NET (для наглядности СШ)
+    - name: Show .NET SDK Info
+      run: dotnet --info
 
     - name: Restore dependencies
       run: dotnet restore
 
-    - name: Build
+    - name: Build solution
       run: dotnet build --no-restore --configuration Release
 
-    - name: Test
-      run: dotnet test --no-build --configuration Release --verbosity normal
+    # Сохраняем результат сборки, чтобы передать его во второй квадратик
+    - name: Upload Build Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: build-output
+        path: "**/bin/Release/"
+        retention-days: 1
+
+  # 🧪 КВАДРАТИК 2: ТЕСТИРОВАНИЕ
+  test:
+    name: Run C# Tests
+    # ВОТ ЭТА СТРОКА СОЗДАЕТ СВЯЗЬ: тесты запустятся только после успешной сборки
+    needs: build 
+    runs-on: self-hosted
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Скачиваем артефакты сборки из первого квадратика
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: build-output
+
+    # Запускаем тесты с максимально подробным выводом (verbosity=detailed)
+    - name: Run tests with detailed output
+      run: |
+        echo "=================================================="
+        echo "🚀 ЗАПУСК ТЕСТОВ C# С МАКСИМАЛЬНОЙ ДЕТАЛИЗАЦИЕЙ"
+        echo "=================================================="
+        dotnet test --no-build --configuration Release --logger "console;verbosity=detailed"
