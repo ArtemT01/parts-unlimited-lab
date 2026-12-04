@@ -18,23 +18,24 @@ jobs:
       shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet --info
 
-    # Этот шаг поможет нам узнать, где именно лежат файлы проекта
+    # Ищем файлы проекта (выводим пути в лог, чтобы понять структуру)
     - name: Search for project files
       shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: |
-        Write-Host "Ищем файлы .sln и .csproj в репозитории:"
+        Write-Host "Searching for .sln and .csproj files in the repository:"
         Get-ChildItem -Path . -Include *.sln,*.csproj -Recurse | Select-Object FullName
 
-    # Ищем все файлы .sln в проекте. Если их нет, можно использовать **/*.csproj
+    # Восстанавливаем зависимости (ищем .sln файл)
     - name: Restore dependencies
       shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet restore **/*.sln
 
+    # Собираем проект
     - name: Build solution
       shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: dotnet build **/*.sln --no-restore --configuration Release
 
-    # Сохраняем результат сборки, чтобы передать его во второй квадратик
+    # Сохраняем результат сборки
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
       with:
@@ -50,17 +51,15 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Скачиваем артефакты сборки из первого квадратика
     - name: Download Build Artifacts
       uses: actions/download-artifact@v4
       with:
         name: build-output
 
-    # Запускаем тесты
     - name: Run tests with detailed output
       shell: powershell -ExecutionPolicy Bypass -Command "{0}"
       run: |
         Write-Host "=================================================="
-        Write-Host "🚀 ЗАПУСК ТЕСТОВ C#"
+        Write-Host "STARTING C# TESTS"
         Write-Host "=================================================="
         dotnet test **/*.sln --no-build --configuration Release --logger "console;verbosity=detailed"
