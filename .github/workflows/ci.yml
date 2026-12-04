@@ -18,6 +18,12 @@ jobs:
     # Выводим информацию о версии .NET (для наглядности СШ)
     - name: Show .NET SDK Info
       run: dotnet --info
+      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '11.0.100' # Укажите вашу версию
+        skip-lts-prepass: true
 
     - name: Restore dependencies
       run: dotnet restore
